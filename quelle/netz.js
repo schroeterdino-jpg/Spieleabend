@@ -6,7 +6,7 @@ const VERMITTLER=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884
 const url=i=>window.__vermittler||VERMITTLER[i];
 const ich=Math.random().toString(36).slice(2,10);
 function oeffnen(code,onMsg,onStatus){return new Promise((res,rej)=>{
-  const topic='spieleabend-vulkan/'+code;
+  const topic=(window.__thema||'spieleabend-vulkan')+'/'+code;
   const c=mqtt.connect(url(code[0]<'5'?0:1),{connectTimeout:8000,reconnectPeriod:1500,keepalive:20});
   let da=false;const t=setTimeout(()=>{if(!da){c.end(true);rej(new Error('keine Verbindung'))}},10000);
   c.on('connect',()=>c.subscribe(topic,{qos:1},()=>{onStatus(true);if(!da){da=true;clearTimeout(t);res(net)}}));

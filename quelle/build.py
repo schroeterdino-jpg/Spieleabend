@@ -3,3 +3,6 @@ import subprocess,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 js=subprocess.check_output(['npx','esbuild','game.js','--bundle','--format=iife','--minify','--target=chrome100']).decode().replace('</script','<\\/script')
 open('../web/vulkan.html','w').write(open('page.html').read().replace('/*JS*/',js))
+
+g=subprocess.check_output(['npx','esbuild','gipfel/gipfel.js','--bundle','--format=iife','--minify','--target=chrome100']).decode().replace('</script','<\\/script')
+open('../web/gipfel.html','w').write(open('gipfel/page.html').read().replace('/*JS*/',g))

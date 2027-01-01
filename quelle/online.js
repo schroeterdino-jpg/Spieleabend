@@ -11,10 +11,10 @@ export function online(api){
     $('lfill').textContent='Andere Tiere: '+(s.fill?'Computer':'aus');
   }
   const lobby=()=>s.net.send({t:'lobby',leute:s.leute,fill:s.fill});
-  const startMsg=()=>s.net.send({t:'start',leute:s.leute,types:s.types});
+  const startMsg=()=>s.net.send({t:'start',leute:s.leute,types:s.types,seed:s.seed});
   function losgehen(types){
     s.laeuft=true;$('lobby').hidden=true;
-    api.start(types.map((ty,c)=>ty==2?2:ty==0?0:c==s.platz?1:3));
+    api.start(types.map((ty,c)=>ty==2?2:ty==0?0:c==s.platz?1:3),s.seed);
   }
   // Ereignis Nummer k: selbst erzeugt oder vom anderen Handy erwartet. Fehlt eines, wird nachgefragt.
   function naechstes(eigen,erzeugen){
@@ -40,7 +40,7 @@ export function online(api){
     else if(!s.host&&(m.t=='lobby'||m.t=='start')&&!s.laeuft){
       const p=m.leute.indexOf(s.net.ich);if(p<0)return;
       s.platz=p;s.leute=m.leute;clearInterval(s.klopfen_voll);
-      if(m.t=='start'){clearInterval(s.klopfen);losgehen(m.types)}
+      if(m.t=='start'){clearInterval(s.klopfen);s.seed=m.seed;losgehen(m.types)}
       else{s.fill=m.fill;zeigen();text('Verbunden. Warte auf den Start …')}
     }
   }
@@ -65,7 +65,7 @@ export function online(api){
   function ende(){if(!s)return;const a=s;s=null;clearInterval(a.klopfen);if(a.net){a.net.send({t:'ende'});setTimeout(a.net.zu,600)}$('lobby').hidden=true;$('netzweg').hidden=true}
   $('hosten').onclick=host;$('joinen').onclick=gast;$('lok').onclick=verbinden;
   $('lfill').onclick=()=>{s.fill=!s.fill;lobby();zeigen()};
-  $('llos').onclick=()=>{s.types=[0,1,2,3].map(c=>c<s.leute.length?1:s.fill?2:0);startMsg();losgehen(s.types)};
+  $('llos').onclick=()=>{s.seed=Math.floor(Math.random()*4e9);s.types=[0,1,2,3].map(c=>c<s.leute.length?1:s.fill?2:0);startMsg();losgehen(s.types)};
   $('lzurueck').onclick=()=>{ende();api.menue()};
   return {ende,naechstes,get aktiv(){return !!s&&s.laeuft},get host(){return !!s&&s.host},get offen(){return !!s}};
 }
