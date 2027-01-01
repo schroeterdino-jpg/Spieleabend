@@ -6,6 +6,8 @@ const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Fr
 const W=welt($('welt'));
 let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set(),hilfe=true,oben=new Set();
 try{hilfe=localStorage.getItem('gipfel-hilfe')!='aus'}catch(e){}
+const STUFEN=['Leicht','Mittel','Schwer'];let stufe=1,spielStufe=1;
+try{const v=localStorage.getItem('gipfel-stufe');if(v!=null&&STUFEN[v])stufe=+v}catch(e){}
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
 const KEY='gipfel-stand3';
 const name=p=>p==ich?'Du':NAMEN[p];
@@ -72,6 +74,8 @@ $('leg').onclick=()=>{const lv=st.level[ich];let ids=[...wahl];
  if(!tun({t:'leg',ids}))meldung('Du musst noch eine Karte zum Ablegen behalten.')};
 $('ab').onclick=()=>{if(st.phase=='spiel'&&wahl.size==1&&!tun({t:'ab',c:[...wahl][0]}))meldung('„Aussetzen!“ legst du vor einen Mitspieler.')};
 $('sperr').onclick=async()=>{const c=[...wahl][0],z=L.sperrbar(st,ich);const ziel=z.length==1?z[0]:await frage('Wer soll aussetzen?',[...z.map(s=>[NAMEN[s],s]),['Abbrechen',null]]);if(ziel!=null)tun({t:'sperr',c,ziel})};
+const stufeText=()=>{$('stufe').textContent='Computer: '+STUFEN[stufe]};
+$('stufe').onclick=()=>{stufe=(stufe+1)%3;try{localStorage.setItem('gipfel-stufe',stufe)}catch(e){}stufeText()};
 const hilfeText=()=>{$('hilfe').textContent='Hilfe: '+(hilfe?'an':'aus')};
 $('hilfe').onclick=()=>{hilfe=!hilfe;try{localStorage.setItem('gipfel-hilfe',hilfe?'an':'aus')}catch(e){}hilfeText()};
 $('sort').onclick=()=>{nachFarbe=!nachFarbe;zeichne()};
@@ -99,7 +103,7 @@ function rundenEnde(){return new Promise(res=>{const e=st.ende,sieg=st.phase=='s
  $('etitel').textContent=sieg?(st.sieger==ich?'Du hast gewonnen! 🏔':NAMEN[st.sieger]+' gewinnt!'):e.fertig==null?'Alle haben ausgelegt!':'Runde '+st.runde+' vorbei';
  $('ezeilen').innerHTML=st.sitze.map(s=>`<div style="border-color:${FARBE[s]}"><b>${name(s)}</b><span>${st.level[s]>8?'Gipfel! 🏔':'Level '+st.level[s]}${st.level[s]>e.vor[s]?' ▲':''}</span></div>`).join('');
  $('eweiter').textContent=sieg?'Zum Menü':'▶ Nächste Runde';$('ende').hidden=false;$('eweiter').onclick=()=>{$('ende').hidden=true;res()}})}
-const sichern=()=>{if(!net.aktiv)try{localStorage.setItem(KEY,JSON.stringify({types,seed,protokoll}))}catch(e){}};
+const sichern=()=>{if(!net.aktiv)try{localStorage.setItem(KEY,JSON.stringify({types,seed,protokoll,stufe:spielStufe}))}catch(e){}};
 async function spielen(){
  const meins=++lauf,ok=()=>meins==lauf;
  $('menu').hidden=$('lobby').hidden=$('ende').hidden=$('lkarte').hidden=$('frage').hidden=true;$('spiel').hidden=false;gegnerAlt='';
@@ -119,15 +123,15 @@ async function spielen(){
   if(ids){await ansage(p,a,ids);if(!ok())return}
  }
 }
-function start(t,s,log){
- types=t.slice();seed=s;protokoll=[];wahl.clear();ich=Math.max(0,types.indexOf(1));
- st=L.neuesSpiel([0,1,2,3].filter(i=>types[i]),seed);
+function start(t,s,log,wie=stufe){
+ spielStufe=wie;types=t.slice();seed=s;protokoll=[];wahl.clear();ich=Math.max(0,types.indexOf(1));
+ st=L.neuesSpiel([0,1,2,3].filter(i=>types[i]),seed,spielStufe);
  if(log){let i=0;while(i<log.length){if(st.phase=='runde'){L.neueRunde(st);continue}const p=L.amZug(st);const a=types[p]==2?L.computer(st):log[i++];if(!L.tu(st,a))break;if(types[p]!=2)protokoll.push(a)}st.meldung=[]}
  spielen();
 }
 function menue(){lauf++;$('ansage').hidden=true;neu=new Set();warten=null;net.ende();st=null;$('spiel').hidden=$('ende').hidden=$('lkarte').hidden=$('frage').hidden=$('lobby').hidden=true;$('menu').hidden=false;
- let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('cont').hidden=!s;$('cont').onclick=()=>start(s.types,s.seed,s.protokoll);W.zeigen([1,2,3])}
-const net=online({menue,start:(t,s)=>start(t,s),abbruch:text=>{menue();$('hinweis').textContent=text;$('hinweis').hidden=false;setTimeout(()=>$('hinweis').hidden=true,3500)}});
+ let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('cont').hidden=!s;$('cont').onclick=()=>start(s.types,s.seed,s.protokoll,s.stufe??2);W.zeigen([1,2,3])}
+const net=online({menue,start:(t,s,w)=>start(t,s,null,w??2),stufe:()=>stufe,abbruch:text=>{menue();$('hinweis').textContent=text;$('hinweis').hidden=false;setTimeout(()=>$('hinweis').hidden=true,3500)}});
 let anzahl=2;
 const wahlAnzahl=()=>{$('anzahl').textContent='Gegen '+anzahl+(anzahl==1?' Computer':' Computer-Tiere')};
 $('anzahl').onclick=()=>{anzahl=anzahl%3+1;wahlAnzahl()};
@@ -138,4 +142,4 @@ window.pjBack=()=>{if(!$('frage').hidden){$('frage').hidden=true;return true}if(
 window.__t={get st(){return st},set tempo(v){tempo=v},stand:()=>st&&JSON.stringify([st.level,st.runde,st.hand,st.mitte,st.stapel.length,st.phase,st.dran]),
  auto:()=>{if(!$('frage').hidden)return;if(!$('ende').hidden){if(st.phase!='sieg')$('eweiter').click();return}if(meinZug())tun(L.computer(st))}};
 addEventListener('resize',()=>{gegnerAlt='';if(st)zeichne();else W.zeigen([1,2,3])});
-wahlAnzahl();hilfeText();menue();
+wahlAnzahl();hilfeText();stufeText();menue();
