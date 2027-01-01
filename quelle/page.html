@@ -19,11 +19,18 @@ h1{margin:0;font-size:38px;color:#ffd34d;text-align:center;text-shadow:0 4px 0 #
 #players button{display:flex;justify-content:space-between;padding:15px 20px;font-size:20px;background:#1a0a10e6;border-width:5px}
 .big{width:70%;padding:16px;font-size:24px}
 #over{justify-content:flex-end;background:none;padding-bottom:60px}
+.zwei{display:flex;gap:10px;width:86%}.zwei button{flex:1;padding:13px 4px;font-size:16px}
+#lobby{background:#0b0824f2;text-align:center}#lstat{padding:0 24px;font-size:17px}#lcode{font-size:64px;font-weight:900;letter-spacing:10px;color:#ffd34d}
+#lein{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}#lzahl{width:60%;font-size:40px;text-align:center;border-radius:20px;border:3px solid #ffd34d;padding:8px;user-select:text}
+#lliste{font-size:22px;font-weight:900;line-height:1.7}.klein{padding:11px 20px;font-size:17px}
+#hinweis,#netzweg{position:fixed;left:8%;right:8%;top:45%;z-index:5;background:#000e;border:3px solid #ffd34d;border-radius:20px;padding:16px;text-align:center;font-weight:900;pointer-events:none}
 </style></head><body>
 <div id="flash"></div>
 <div id="hud" hidden><div id="who"></div><div id="msg"></div><button id="roll" hidden>🎲 WÜRFELN</button><button class="sm" id="menubtn">☰</button><button class="sm" id="mute">🔊</button></div>
-<div id="menu" class="panel"><h1>VULKAN-<br>RAUSWURF</h1><div>Antippen zum Ändern</div><div id="players"></div><button class="big" id="go">▶ NEUES SPIEL</button><button class="big" id="cont">Weiterspielen</button><button class="big" onclick="location.href='index.html'">‹ Alle Spiele</button></div>
+<div id="menu" class="panel"><h1>VULKAN-<br>RAUSWURF</h1><div>Antippen zum Ändern</div><div id="players"></div><button class="big" id="go">▶ NEUES SPIEL</button><button class="big" id="cont">Weiterspielen</button><div class="zwei"><button id="hosten">📱 Spiel eröffnen</button><button id="joinen">🔑 Beitreten</button></div><button class="big" onclick="location.href='index.html'">‹ Alle Spiele</button></div>
+<div id="lobby" class="panel" hidden><h1>Zwei Handys</h1><div id="lstat"></div><div id="lcode"></div><div id="lein"><input id="lzahl" inputmode="numeric" maxlength="4" placeholder="Code"><button class="big" id="lok">Beitreten</button></div><div id="lliste"></div><button id="lfill" class="klein"></button><button class="big" id="llos">▶ Los geht’s</button><button class="klein" id="lzurueck">‹ Zurück</button></div>
+<div id="hinweis" hidden></div><div id="netzweg" hidden>📡 Verbindung weg, ich versuche es weiter …</div>
 <div id="ask" class="panel" hidden style="background:#000c"><h1>Zum Menü?</h1><button class="big" id="yes">Ja</button><button class="big" id="no">Weiterspielen</button></div>
 <div id="over" class="panel" hidden style="pointer-events:none"><button class="big" id="again">Nochmal spielen</button></div>
 <script>/*JS*/</script>
-<script>window.pjBack=function(){var m=document.getElementById('menu'),a=document.getElementById('ask');if(!m.hidden){location.href='index.html';return true}a.hidden=!a.hidden;return true};</script></body></html>
+<script>window.pjBack=function(){var m=document.getElementById('menu'),a=document.getElementById('ask'),l=document.getElementById('lobby');if(!l.hidden){document.getElementById('lzurueck').click();return true}if(!m.hidden){location.href='index.html';return true}a.hidden=!a.hidden;return true};</script></body></html>
