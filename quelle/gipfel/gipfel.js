@@ -4,7 +4,7 @@ import {bild} from './karten.js';
 import {online} from '../online.js';
 const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Frosch','🐵 Affe'],FARBE=['#e8231f','#1877f2','#22b53a','#d99a00'];
 const W=welt($('welt'));
-let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='';
+let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set();
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
 const KEY='gipfel-stand3';
 const name=p=>p==ich?'Du':NAMEN[p];
@@ -22,7 +22,7 @@ function zeichne(){
  $('gegner').innerHTML=andere.map(s=>`<div class="chip${p==s?' dran':''}" style="border-color:${FARBE[s]}"><b>${NAMEN[s]}</b><small data-karte="${s}">Level ${Math.min(8,st.level[s])}${st.gelegt[s]?' ✓':''} · 🂠 ${st.hand[s].length}</small>${st.gesperrt[s]!=null?'<i>⊘ setzt aus</i>':''}</div>`).join('');
  $('stapel').innerHTML=img(-1,zieh?'los':'','data-von="-1"')+'<small>Stapel</small>';
  const ob=st.mitte[st.mitte.length-1];$('meine').innerHTML=(st.mitte.length?img(ob,zieh&&L.ziehbar(st)?'los':'','data-von="0"'):'<span class="leer"></span>')+'<small>Ablage</small>';
- const reihe=(m,i)=>`<div class="m${anlegen&&wahl.size==1&&L.anlegbar(m,[...wahl][0]).length?' los':''}" data-m="${i}" style="border-color:${FARBE[m.p]}">${m.cards.map(c=>img(c)).join('')}</div>`;
+ const reihe=(m,i)=>`<div class="m${anlegen&&wahl.size==1&&L.anlegbar(m,[...wahl][0]).length?' los':''}" data-m="${i}" style="border-color:${FARBE[m.p]}">${m.cards.map(c=>img(c,neu.has(c)?'neu':'')).join('')}</div>`;
  $('auslagen').innerHTML=[...andere,ich].filter(s=>st.gelegt[s]).map(s=>`<div class="von">${s==ich?'Von dir ausgelegt':'Ausgelegt von '+NAMEN[s]}</div>`+st.auslagen.map((m,i)=>m.p==s?reihe(m,i):'').join('')).join('');
  const lv=Math.min(8,st.level[ich]);
  $('aufgabe').innerHTML=`<b>Level ${lv}:</b> ${st.gelegt[ich]?'ausgelegt ✓':L.LEVEL[lv].text}`;
@@ -71,10 +71,18 @@ function levelkarte(s){if(!st)return;$('lkarte').hidden=false;
  $('ltabs').querySelectorAll('button').forEach(b=>b.onclick=()=>levelkarte(+b.dataset.s))}
 $('lzu').onclick=()=>$('lkarte').hidden=true;$('lbtn').onclick=()=>levelkarte(ich);
 function zeigeMeldungen(){for(const m of st.meldung.splice(0)){
- if(m.t=='leg')meldung(`${name(m.p)}: Level ${m.lv} ausgelegt!`);
  if(m.t=='aus')meldung(`${name(m.p)}: einmal aussetzen`);
  if(m.t=='sperr')meldung(`${name(m.p)} → ${m.ziel==ich?'dich':NAMEN[m.ziel]}: Aussetzen!`);
  if(m.t=='misch')meldung('Ablagen werden neu gemischt.')}}
+// Auslegen und Anlegen groß ansagen und die Karten kurz liegen lassen
+async function ansage(p,a,ids){
+ const vorbei=st.phase=='runde'||st.phase=='sieg';neu=new Set(ids);zeichne();
+ const e=$('ansage');
+ e.innerHTML=a.t=='leg'?`<b>${p==ich?'Du legst aus!':NAMEN[p]+' legt aus!'}</b>${vorbei&&st.ende?.fertig==null?'<small>Damit haben alle ausgelegt.</small>':''}`
+  :`<b>${p==ich?'Du legst an':NAMEN[p]+' legt an'}</b>${img(a.c)}`;
+ e.style.borderColor=FARBE[p];e.hidden=false;
+ await pause(vorbei?5000:p==ich?1200:a.t=='leg'?3200:2200);
+ e.hidden=true;neu=new Set()}
 function rundenEnde(){return new Promise(res=>{const e=st.ende,sieg=st.phase=='sieg';
  $('etitel').textContent=sieg?(st.sieger==ich?'Du hast gewonnen! 🏔':NAMEN[st.sieger]+' gewinnt!'):e.fertig==null?'Alle haben ausgelegt!':'Runde '+st.runde+' vorbei';
  $('ezeilen').innerHTML=st.sitze.map(s=>`<div style="border-color:${FARBE[s]}"><b>${name(s)}</b><span>${st.level[s]>8?'Gipfel! 🏔':'Level '+st.level[s]}${st.level[s]>e.vor[s]?' ▲':''}</span></div>`).join('');
@@ -94,7 +102,9 @@ async function spielen(){
   else if(net.aktiv)a=await net.naechstes(types[p]==1,eingabe);
   else a=await eingabe();
   if(!ok())return;
+  const ids=a.t=='leg'?a.ids:a.t=='an'?[a.c]:null;
   L.tu(st,a);if(types[p]!=2){protokoll.push(a);sichern()}
+  if(ids){await ansage(p,a,ids);if(!ok())return}
  }
 }
 function start(t,s,log){
@@ -103,7 +113,7 @@ function start(t,s,log){
  if(log){let i=0;while(i<log.length){if(st.phase=='runde'){L.neueRunde(st);continue}const p=L.amZug(st);const a=types[p]==2?L.computer(st):log[i++];if(!L.tu(st,a))break;if(types[p]!=2)protokoll.push(a)}st.meldung=[]}
  spielen();
 }
-function menue(){lauf++;warten=null;net.ende();st=null;$('spiel').hidden=$('ende').hidden=$('lkarte').hidden=$('frage').hidden=$('lobby').hidden=true;$('menu').hidden=false;
+function menue(){lauf++;$('ansage').hidden=true;neu=new Set();warten=null;net.ende();st=null;$('spiel').hidden=$('ende').hidden=$('lkarte').hidden=$('frage').hidden=$('lobby').hidden=true;$('menu').hidden=false;
  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}$('cont').hidden=!s;$('cont').onclick=()=>start(s.types,s.seed,s.protokoll);W.zeigen([1,2,3])}
 const net=online({menue,start:(t,s)=>start(t,s),abbruch:text=>{menue();$('hinweis').textContent=text;$('hinweis').hidden=false;setTimeout(()=>$('hinweis').hidden=true,3500)}});
 let anzahl=2;
