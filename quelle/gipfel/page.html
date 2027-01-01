@@ -18,12 +18,13 @@ img.k{width:100%;display:block;border-radius:7px}
 #mitte{display:flex;justify-content:center;gap:34px;margin-top:auto;font-size:11px;text-align:center;font-weight:900;text-shadow:0 0 5px #000}
 #mitte img.k,#mitte .leer{width:58px;height:87px;display:block;margin:0 auto 2px}
 img.los{box-shadow:0 0 0 3px #ffd34d,0 0 18px 5px #ffb300;animation:p 1s infinite}@keyframes p{50%{transform:translateY(-4px)}}
-#auslagen{height:96px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;justify-content:center;margin:6px 0}
+#auslagen{height:142px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;justify-content:center;margin:6px 0}
 .m{display:flex;border:2px solid;border-radius:9px;background:#000a;padding:2px}.m img.k{width:25px;margin-right:-3px;border-radius:3px}
 .m.los{box-shadow:0 0 12px 3px #ffd34d;background:#503800}
 #info{text-align:center;background:#000a;border:2px solid #ffd34d;border-radius:18px;padding:4px 8px;font-size:13px}#status{font-weight:900;font-size:15px;color:#ffd34d;min-height:18px}
+#hl{text-align:center;font-size:13px;font-weight:900;text-shadow:0 0 5px #000}.von{width:100%;text-align:center;font-size:11px;font-weight:900;text-shadow:0 0 5px #000}
 #knoepfe{display:flex;justify-content:center;gap:8px;margin:6px 0;min-height:42px}
-#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:182px;align-content:flex-start;padding-top:8px}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:182px;align-content:flex-start;padding-top:7px}
 #hand img.k{width:56px;height:84px}#hand img.gew{transform:translateY(-8px);box-shadow:0 0 0 3px #fff,0 0 14px 4px #ffd34d}
 .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#0b1030b8;overflow:auto}
 .big{width:72%;font-size:17px}.zwei{display:flex;gap:8px;width:86%}.zwei button{flex:1;padding:10px 4px;font-size:14px}
@@ -43,7 +44,7 @@ img.los{box-shadow:0 0 0 3px #ffd34d,0 0 18px 5px #ffb300;animation:p 1s infinit
 <div id="spiel" hidden><div id="kopf"><button id="back">☰</button><h1>ACHT GIPFEL</h1><button id="lbtn">📋 Level</button></div><div id="gegner"></div>
 <div id="mitte"><div id="stapel"></div><div id="meine"></div></div><div id="auslagen"></div>
 <div id="info"><div id="status"></div><div id="aufgabe"></div></div>
-<div id="knoepfe"><button id="sort">⇅</button><button id="leg">✔ Auslegen</button><button id="sperr">⊘ Aussetzen</button><button id="ab">Ablegen</button></div><div id="hand"></div></div>
+<div id="knoepfe"><button id="sort">⇅</button><button id="leg">✔ Auslegen</button><button id="sperr">⊘ Aussetzen</button><button id="ab">Ablegen</button></div><div id="hl">Deine Karten</div><div id="hand"></div></div>
 <div id="menu" class="panel"><h1>ACHT GIPFEL</h1><div>8 Level bis zum Gipfel</div><button class="big" id="anzahl"></button><button class="big" id="go">▶ Neues Spiel</button><button class="big" id="cont">Weiterspielen</button><div class="zwei"><button id="hosten">📱 Spiel eröffnen</button><button id="joinen">🔑 Beitreten</button></div><button class="big" onclick="location.href='index.html'">‹ Alle Spiele</button></div>
 <div id="lobby" class="panel" hidden><h1>Zwei Handys</h1><div id="lstat"></div><div id="lcode"></div><div id="lein"><input id="lzahl" inputmode="numeric" maxlength="4" placeholder="Code"><button class="big" id="lok">Beitreten</button></div><div id="lliste"></div><button id="lfill"></button><button class="big" id="llos">▶ Los geht’s</button><button id="lzurueck">‹ Zurück</button></div>
 <div id="lkarte" class="panel" hidden><div id="ltabs"></div><div class="karte"><h2 id="ltitel"></h2><div id="lreihen"></div></div><button class="big" id="lzu">Schließen</button></div>
