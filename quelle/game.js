@@ -1,4 +1,5 @@
 import {THREE,scene,r,cam,M,mesh,ball,glowM,animal,path,C,S,lava,embers,palms,sparksTop,vz,cv,EffectComposer,RenderPass,UnrealBloomPass,OutputPass} from './world.js';
+import {online} from './online.js';
 const $=id=>document.getElementById(id), V=(x,y,z)=>new THREE.Vector3(x,y,z), rnd=Math.random;
 const COL=['red','blue','green','yellow'],KIND=['fox','mouse','frog','monkey'],NAME=['Fuchs','Maus','Frosch','Affe'],ART=['der Fuchs','die Maus','der Frosch','der Affe'],AKK=['den Fuchs','die Maus','den Frosch','den Affen'];
 const HOME=[[-4.5,-4.5],[4.5,-4.5],[4.5,4.5],[-4.5,4.5]],Y=.28;
@@ -94,7 +95,7 @@ s+=danger(q.p)*30-danger(to)*35;if(s>bs){bs=s;best=m}}return best}
 let types=[1,2,2,2],turn=0,running=false,gen=0;
 const msg=t=>{$('msg').textContent=t};
 function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.75;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0})}
-function banner(){const h='#'+C[COL[turn]].toString(16).padStart(6,'0');$('who').textContent=`${NAME[turn]} ist dran`+(types[turn]==2?' 🤖':'');$('who').style.background=h;$('who').style.color=turn==3?'#3a2000':'#fff';$('roll').style.setProperty('--c',h)}
+function banner(){if(net.aktiv&&types[turn]==1)buzz(40);const h='#'+C[COL[turn]].toString(16).padStart(6,'0');$('who').textContent=net.aktiv&&types[turn]==1?'Du bist dran!':`${NAME[turn]} ist dran`+(types[turn]==2?' 🤖':'');$('who').style.background=h;$('who').style.color=turn==3?'#3a2000':'#fff';$('roll').style.setProperty('--c',h)}
 const marks=[];for(let i=0;i<4;i++){const m=new THREE.Group();const t=new THREE.Mesh(new THREE.TorusGeometry(.55,.07,8,40),glowM(0xffffff));t.rotation.x=Math.PI/2;m.add(t);const a=new THREE.Mesh(new THREE.ConeGeometry(.25,.45,16),glowM(0xffffff));a.rotation.x=Math.PI;a.position.y=2.4;m.add(a);m.visible=false;scene.add(m);marks.push(m)}
 let picking=null,rollRes=null;
 function pick(list){return new Promise(res=>{picking={list,res};list.forEach((m,i)=>{marks[i].visible=true;marks[i].position.copy(m.q.o.position)});msg('Tippe auf deine Figur!')})}
@@ -103,14 +104,17 @@ for(const m of picking.list){for(const y of[.4,1.2]){const v=m.q.o.position.clon
 if(best){const p=picking;picking=null;marks.forEach(m=>m.visible=false);p.res(best)}});
 $('roll').onclick=()=>{if(rollRes){const f=rollRes;rollRes=null;$('roll').hidden=true;f()}};
 const waitRoll=()=>new Promise(res=>{rollRes=res;$('roll').hidden=false});
-function save(){try{localStorage.vr=JSON.stringify({types,turn,p:pieces.map(q=>q.p)})}catch(e){}}
+function save(){if(net.aktiv)return;try{localStorage.vr=JSON.stringify({types,turn,p:pieces.map(q=>q.p)})}catch(e){}}
 const finished=c=>pieces.filter(q=>q.c==c).every(q=>q.p>=40);
+const meins=()=>types[turn]==1||(types[turn]==2&&net.host);
+const zug=erzeugen=>net.aktiv?net.naechstes(meins(),erzeugen):erzeugen();
+const wurf=()=>1+(crypto.getRandomValues(new Uint32Array(1))[0]%6);
 async function play(){const g=++gen;running=true;
 while(g==gen){banner();save();let tries=threeTries(turn)?3:1;
- while(tries>0){if(types[turn]==1){msg(tries>1?`Würfle eine 6! (${tries} Versuche)`:'Würfle!');await waitRoll()}else await wait(.5);
-  if(g!=gen)return;const n=1+(crypto.getRandomValues(new Uint32Array(1))[0]%6);await rollDie(n,turn);if(g!=gen)return;
+ while(tries>0){if(types[turn]==1)msg(tries>1?`Würfle eine 6! (${tries} Versuche)`:'Würfle!');else if(types[turn]==3)msg(`Warte auf ${NAME[turn]} …`);
+  const n=await zug(async()=>{if(types[turn]==1)await waitRoll();else await wait(.5);return wurf()});if(g!=gen)return;await rollDie(n,turn);if(g!=gen)return;
   const list=legal(turn,n);
-  if(list.length){let m=list[0];if(list.length>1)m=types[turn]==1?await pick(list):choose(list);if(g!=gen)return;msg(`${NAME[turn]}: ${n}`);await move(m);if(g!=gen)return;
+  if(list.length){let m=list[0];if(list.length>1){const i=await zug(async()=>list.indexOf(types[turn]==1?await pick(list):choose(list)));m=list[i]}if(g!=gen)return;msg(`${NAME[turn]}: ${n}`);await move(m);if(g!=gen)return;
    if(finished(turn))return win(turn);
    if(n==6){msg('Eine 6 – nochmal!');tries=threeTries(turn)?3:1;save();continue}break}
   if(n==6){msg('Eine 6 – nochmal!');continue}
@@ -128,8 +132,11 @@ const LAB=['Aus','Mensch','Computer'];
 function menuDraw(){$('players').innerHTML='';for(let c=0;c<4;c++){const b=document.createElement('button');b.style.borderColor='#'+C[COL[c]].toString(16).padStart(6,'0');b.innerHTML=`<b>${['🦊','🐭','🐸','🐵'][c]} ${NAME[c]}</b><span>${LAB[types[c]]}</span>`;b.onclick=()=>{types[c]=(types[c]+1)%3;menuDraw()};$('players').appendChild(b)}
 $('go').disabled=types.filter(t=>t).length<2}
 function getSave(){try{return JSON.parse(localStorage.vr)}catch(e){return null}}
-function openMenu(){reset();running=false;$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('roll').hidden=true;$('cont').hidden=!getSave();menuDraw()}
+function openMenu(){net.ende();reset();running=false;$('menu').hidden=false;$('hud').hidden=true;$('over').hidden=true;$('roll').hidden=true;$('cont').hidden=!getSave();menuDraw()}
 function start(saved){if(saved){types=saved.types;turn=saved.turn}else turn=types.findIndex(t=>t);reset(saved);$('menu').hidden=true;$('hud').hidden=false;$('over').hidden=true;tone(440,.2,'triangle',.2,440);play()}
+const net=online({menue:()=>openMenu(),
+ start:t=>{types=t;turn=0;reset();$('hud').hidden=false;$('over').hidden=true;tone(440,.2,'triangle',.2,440);play()},
+ abbruch:t=>{openMenu();$('hinweis').textContent=t;$('hinweis').hidden=false;setTimeout(()=>$('hinweis').hidden=true,5000)}});
 $('go').onclick=()=>start();$('cont').onclick=()=>start(getSave());
 $('menubtn').onclick=()=>{$('ask').hidden=false};$('no').onclick=()=>{$('ask').hidden=true};$('yes').onclick=()=>{$('ask').hidden=true;openMenu()};
 $('again').onclick=openMenu;
@@ -152,4 +159,4 @@ if(erupt){if(rnd()<.5)spawn(V((rnd()-.5)*3,4,vz),rnd()<.5?0xffb000:0xff4a00,.35,
 camUpdate(real)}
 function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;step(real);comp.render();requestAnimationFrame(frame)}
 resize();openMenu();requestAnimationFrame(frame);
-window.__t={pieces,start,move,legal,set:(s)=>{speed=s},types:t=>{types=t},st:()=>({turn,running,winner}),step,strike};
+window.__t={waehle:()=>{if(!picking)return false;const p=picking;picking=null;marks.forEach(m=>m.visible=false);p.res(p.list[p.list.length-1]);return true},zustand:()=>JSON.stringify([pieces.map(q=>q.p),winner,turn]),pieces,start,move,legal,set:(s)=>{speed=s},types:t=>{types=t},st:()=>({turn,running,winner}),step,strike};
