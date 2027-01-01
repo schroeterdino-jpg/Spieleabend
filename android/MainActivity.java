@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.BLACK);
         setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         WebSettings st = web.getSettings();
+        st.setTextZoom(100);
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
         st.setMediaPlaybackRequiresUserGesture(false);
