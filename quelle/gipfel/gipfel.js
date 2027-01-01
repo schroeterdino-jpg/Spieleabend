@@ -4,7 +4,8 @@ import {bild} from './karten.js';
 import {online} from '../online.js';
 const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Frosch','🐵 Affe'],FARBE=['#e8231f','#1877f2','#22b53a','#d99a00'];
 const W=welt($('welt'));
-let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set();
+let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set(),hilfe=true;
+try{hilfe=localStorage.getItem('gipfel-hilfe')!='aus'}catch(e){}
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
 const KEY='gipfel-stand3';
 const name=p=>p==ich?'Du':NAMEN[p];
@@ -21,17 +22,24 @@ function zeichne(){
  const zieh=meinZug()&&st.phase=='zieh',anlegen=meinZug()&&L.darfAnlegen(st,ich);
  $('gegner').innerHTML=andere.map(s=>`<div class="chip${p==s?' dran':''}" style="border-color:${FARBE[s]}"><b>${NAMEN[s]}</b><small data-karte="${s}">Level ${Math.min(8,st.level[s])}${st.gelegt[s]?' ✓':''} · 🂠 ${st.hand[s].length}</small>${st.gesperrt[s]!=null?'<i>⊘ setzt aus</i>':''}</div>`).join('');
  $('stapel').innerHTML=img(-1,zieh?'los':'','data-von="-1"')+'<small>Stapel</small>';
- const ob=st.mitte[st.mitte.length-1];$('meine').innerHTML=(st.mitte.length?img(ob,zieh&&L.ziehbar(st)?'los':'','data-von="0"'):'<span class="leer"></span>')+'<small>Ablage</small>';
+ const ob=st.mitte[st.mitte.length-1];
+ // Hilfe: welche Karten passen zum Level (oder zum Anlegen), wie viele fehlen, lohnt die Ablage?
+ const meine=st.hand[ich],stufe=Math.min(8,st.level[ich]),liegt=st.gelegt[ich],plan=hilfe&&!liegt?L.beste(meine,stufe):null;
+ const passt=!hilfe?[]:liegt?meine.filter(c=>st.auslagen.some(m=>L.anlegbar(m,c).length)):plan.gruppen.flatMap(g=>g.cards);
+ const nimm=hilfe&&zieh&&L.ziehbar(st)&&(liegt?st.auslagen.some(m=>L.anlegbar(m,ob).length):L.beste([...meine,ob],stufe).fehlt<plan.fehlt);
+ $('meine').innerHTML=(st.mitte.length?img(ob,zieh&&L.ziehbar(st)?'los':'','data-von="0"'):'<span class="leer"></span>')+(nimm?'<small class="nimm">Nimm die!</small>':'<small>Ablage</small>');
  const reihe=(m,i)=>`<div class="m${anlegen&&wahl.size==1&&L.anlegbar(m,[...wahl][0]).length?' los':''}" data-m="${i}" style="border-color:${FARBE[m.p]}">${m.cards.map(c=>img(c,neu.has(c)?'neu':'')).join('')}</div>`;
  $('auslagen').innerHTML=[...andere,ich].filter(s=>st.gelegt[s]).map(s=>`<div class="von">${s==ich?'Von dir ausgelegt':'Ausgelegt von '+NAMEN[s]}</div>`+st.auslagen.map((m,i)=>m.p==s?reihe(m,i):'').join('')).join('');
  const lv=Math.min(8,st.level[ich]);
- $('aufgabe').innerHTML=`<b>Level ${lv}:</b> ${st.gelegt[ich]?'ausgelegt ✓':L.LEVEL[lv].text}`;
+ $('aufgabe').innerHTML=`<b>Level ${lv}:</b> ${st.gelegt[ich]?'ausgelegt ✓':L.LEVEL[lv].text}`+(plan?.fehlt?`<em>Dir fehl${plan.fehlt==1?'t noch 1 Karte':'en noch '+plan.fehlt+' Karten'}</em>`:'');
  $('status').textContent=st.phase=='runde'||st.phase=='sieg'?'':p!=ich?NAMEN[p]+' ist dran …':!warten?'':st.phase=='zieh'?'Du bist dran: Karte ziehen':st.gelegt[ich]?(L.darfAnlegen(st,ich)?'Anlegen oder Karte ablegen':'Jetzt ablegen. Anlegen erst nächste Runde'):!L.beste(st.hand[ich],lv).fehlt?'Du kannst auslegen!':'Karte antippen, dann „Ablegen“';
  const h=[...st.hand[ich]].sort((a,b)=>{const k=c=>c>=95?2000+c:c>=90?1000+c:nachFarbe?L.farbe(c)*20+L.wert(c):L.wert(c)*10+L.farbe(c);return k(a)-k(b)});
+ // passende Karten gruppenweise nach links
+ const rang=c=>{const i=passt.indexOf(c);return i<0?99:liegt?0:i};h.sort((a,b)=>rang(a)-rang(b));
  for(const c of wahl)if(!h.includes(c))wahl.delete(c);
  // Fächer wie Karten in der Hand
  const schritt=Math.min(31,(innerWidth-110)/Math.max(1,h.length-1)),dreh=Math.min(3.4,34/h.length);
- $('hand').innerHTML=h.map((c,i)=>{const t=i-(h.length-1)/2,g=wahl.has(c);return `<img class="k${g?' gew':''}" src="${bild(c,i<h.length-1?1:2)}" data-c="${c}" style="left:${innerWidth/2-39+t*schritt}px;top:${26+t*t*1.7-(g?22:0)}px;transform:rotate(${t*dreh}deg)">`}).join('');
+ $('hand').innerHTML=h.map((c,i)=>{const t=i-(h.length-1)/2,g=wahl.has(c);return `<img class="k${g?' gew':''}${passt.includes(c)?' passt':''}" src="${bild(c,i<h.length-1?1:2)}" data-c="${c}" style="left:${innerWidth/2-39+t*schritt}px;top:${26+t*t*1.7-(g?22:passt.includes(c)?8:0)}px;transform:rotate(${t*dreh}deg)">`}).join('');
  const spiel=meinZug()&&st.phase=='spiel',eins=wahl.size==1?[...wahl][0]:null;
  const moeglich=spiel&&!st.gelegt[ich]&&(wahl.size>1?!!L.auslage([...wahl],lv):!L.beste(st.hand[ich],lv).fehlt);
  $('leg').hidden=!moeglich;
@@ -62,6 +70,8 @@ $('leg').onclick=()=>{const lv=st.level[ich];let ids=[...wahl];
  if(!tun({t:'leg',ids}))meldung('Du musst noch eine Karte zum Ablegen behalten.')};
 $('ab').onclick=()=>{if(st.phase=='spiel'&&wahl.size==1&&!tun({t:'ab',c:[...wahl][0]}))meldung('„Aussetzen!“ legst du vor einen Mitspieler.')};
 $('sperr').onclick=async()=>{const c=[...wahl][0],z=L.sperrbar(st,ich);const ziel=z.length==1?z[0]:await frage('Wer soll aussetzen?',[...z.map(s=>[NAMEN[s],s]),['Abbrechen',null]]);if(ziel!=null)tun({t:'sperr',c,ziel})};
+const hilfeText=()=>{$('hilfe').textContent='Hilfe: '+(hilfe?'an':'aus')};
+$('hilfe').onclick=()=>{hilfe=!hilfe;try{localStorage.setItem('gipfel-hilfe',hilfe?'an':'aus')}catch(e){}hilfeText()};
 $('sort').onclick=()=>{nachFarbe=!nachFarbe;zeichne()};
 // Level-Karte: alle 8 Phasen und wo man steht
 function levelkarte(s){if(!st)return;$('lkarte').hidden=false;
@@ -126,4 +136,4 @@ window.pjBack=()=>{if(!$('frage').hidden){$('frage').hidden=true;return true}if(
 window.__t={get st(){return st},set tempo(v){tempo=v},stand:()=>st&&JSON.stringify([st.level,st.runde,st.hand,st.mitte,st.stapel.length,st.phase,st.dran]),
  auto:()=>{if(!$('frage').hidden)return;if(!$('ende').hidden){if(st.phase!='sieg')$('eweiter').click();return}if(meinZug())tun(L.computer(st))}};
 addEventListener('resize',()=>{gegnerAlt='';if(st)zeichne();else W.zeigen([1,2,3])});
-wahlAnzahl();menue();
+wahlAnzahl();hilfeText();menue();
