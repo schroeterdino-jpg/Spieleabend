@@ -40,23 +40,25 @@ export function anlegbar(m,id){ // mögliche Enden: ['o'] / ['u'] / ['x'] bei Zw
 function zufall(st){st.z=(Math.imul(st.z,1664525)+1013904223)>>>0;return st.z/4294967296}
 function mischen(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(zufall(st)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 export function neuesSpiel(sitze,seed){ // sitze: Liste der Plätze, die mitspielen (0-3)
- const st={z:seed>>>0,sitze,level:[1,1,1,1],geber:sitze.length-1,runde:0,sieger:null,meldung:[]};
+ const st={z:seed>>>0,zug:0,sitze,level:[1,1,1,1],geber:sitze.length-1,runde:0,sieger:null,meldung:[]};
  st.z=(st.z^0x9e3779b9)>>>0;for(let i=0;i<5;i++)zufall(st);neueRunde(st);return st}
 export function neueRunde(st){
  st.runde++;st.geber=(st.geber+1)%st.sitze.length;
- const alle=mischen(st,[...Array(98).keys()]);st.hand=[[],[],[],[]];st.ablage=[[],[],[],[]];st.auslagen=[];st.gelegt=[false,false,false,false];st.gesperrt=[null,null,null,null];
+ const alle=mischen(st,[...Array(98).keys()]);st.hand=[[],[],[],[]];st.gelegtIm=[0,0,0,0];st.auslagen=[];st.gelegt=[false,false,false,false];st.gesperrt=[null,null,null,null];
  for(const s of st.sitze)st.hand[s]=alle.splice(0,10);
- st.ablage[st.sitze[st.geber]]=[alle.shift()];st.stapel=alle;st.unten=[];st.ende=null;
+ st.mitte=[alle.shift()];st.stapel=alle;st.unten=[];st.ende=null;
  st.dran=st.geber;weiter(st)}
-function weiter(st){st.dran=(st.dran+1)%st.sitze.length;const p=st.sitze[st.dran];
+function weiter(st){st.zug++;st.dran=(st.dran+1)%st.sitze.length;const p=st.sitze[st.dran];
  if(st.gesperrt[p]!=null){st.unten.push(st.gesperrt[p]);st.gesperrt[p]=null;st.meldung.push({t:'aus',p});return weiter(st)}
  st.phase='zieh'}
 export const amZug=st=>st.sitze[st.dran];
-function nachfuellen(st){ // Ablagestapel bis auf die oberste Karte neu mischen
- const neu=[...st.unten];st.unten=[];for(const s of st.sitze)if(st.ablage[s].length>1)neu.push(...st.ablage[s].splice(0,st.ablage[s].length-1));
- if(!neu.length)for(const s of st.sitze)neu.push(...st.ablage[s].splice(0));
+function nachfuellen(st){ // gemeinsamen Ablagestapel bis auf die oberste Karte neu mischen
+ const neu=[...st.unten];st.unten=[];if(st.mitte.length>1)neu.push(...st.mitte.splice(0,st.mitte.length-1));
+ if(!neu.length)neu.push(...st.mitte.splice(0));
  st.stapel=mischen(st,neu);st.meldung.push({t:'misch'})}
-export const ziehbar=(st,s)=>{const a=st.ablage[s];return a&&a.length&&!aussetzen(a[a.length-1])};
+export const ziehbar=st=>st.mitte.length>0&&!aussetzen(st.mitte[st.mitte.length-1]);
+// Anlegen erst ab dem nächsten Zug nach dem Auslegen
+export const darfAnlegen=(st,p)=>st.gelegt[p]&&st.zug>st.gelegtIm[p];
 export const sperrbar=(st,p)=>st.sitze.filter(s=>s!=p&&st.gesperrt[s]==null);
 function rundenende(st,fertig){
  const vor=[...st.level];
@@ -70,19 +72,19 @@ export function tu(st,a){
  const p=amZug(st),h=st.hand[p];
  if(a.t=='zieh'){if(st.phase!='zieh')return false;
   if(a.von<0){if(!st.stapel.length)nachfuellen(st);h.push(st.stapel.shift())}
-  else{if(!ziehbar(st,a.von))return false;h.push(st.ablage[a.von].pop())}
+  else{if(!ziehbar(st))return false;h.push(st.mitte.pop())}
   st.phase='spiel';return true}
  if(st.phase!='spiel')return false;
  if(a.t=='leg'){if(st.gelegt[p]||!a.ids.every(c=>h.includes(c))||a.ids.length>=h.length)return false;
   const g=auslage(a.ids,st.level[p]);if(!g||g.reduce((n,x)=>n+x.cards.length,0)!=a.ids.length)return false;
   for(const x of g){const cards=[...x.cards];if(x.typ=='F')sortFolge(x,cards);st.auslagen.push({p,typ:x.typ,v:x.v,c:x.c,lo:x.lo,hi:x.hi,cards:x.typ=='F'?cards.sortiert:cards})}
-  a.ids.forEach(c=>weg(h,c));st.gelegt[p]=true;st.meldung.push({t:'leg',p,lv:st.level[p]});
+  a.ids.forEach(c=>weg(h,c));st.gelegt[p]=true;st.gelegtIm[p]=st.zug;st.meldung.push({t:'leg',p,lv:st.level[p]});
   if(st.level[p]==8){st.sieger=p;st.level[p]=9;st.ende={fertig:p,vor:[...st.level]};st.phase='sieg'}
   return true}
- if(a.t=='an'){const m=st.auslagen[a.m];if(!st.gelegt[p]||!m||h.length<2||!h.includes(a.c)||!anlegbar(m,a.c).includes(a.e))return false;
+ if(a.t=='an'){const m=st.auslagen[a.m];if(!darfAnlegen(st,p)||!m||h.length<2||!h.includes(a.c)||!anlegbar(m,a.c).includes(a.e))return false;
   weg(h,a.c);if(a.e=='u'){m.lo--;m.cards.unshift(a.c)}else{if(a.e=='o')m.hi++;m.cards.push(a.c)}return true}
  if(a.t=='ab'){if(!h.includes(a.c))return false;if(aussetzen(a.c)&&h.length>1&&sperrbar(st,p).length)return false;
-  weg(h,a.c);st.ablage[p].push(a.c)}
+  weg(h,a.c);st.mitte.push(a.c)}
  else if(a.t=='sperr'){if(!aussetzen(a.c)||!h.includes(a.c)||h.length<2||!sperrbar(st,p).includes(a.ziel))return false;
   weg(h,a.c);st.gesperrt[a.ziel]=a.c;st.meldung.push({t:'sperr',p,ziel:a.ziel})}
  else return false;
@@ -94,11 +96,11 @@ const partner=(c,h)=>h.filter(d=>d!=c&&d<90&&(Math.abs(wert(d)-wert(c))<=1||farb
 export function computer(st){
  const p=amZug(st),h=st.hand[p],lv=st.level[p];
  if(st.phase=='zieh'){const jetzt=st.gelegt[p]?0:naehe(h,lv);
-  for(const s of st.sitze){if(!ziehbar(st,s))continue;const c=st.ablage[s][st.ablage[s].length-1];
-   if(joker(c)||(st.gelegt[p]?st.auslagen.some(m=>anlegbar(m,c).length):naehe([...h,c],lv)<jetzt))return{t:'zieh',von:s}}
+  if(ziehbar(st)){const c=st.mitte[st.mitte.length-1];
+   if(joker(c)||(st.gelegt[p]?st.auslagen.some(m=>anlegbar(m,c).length):naehe([...h,c],lv)<jetzt))return{t:'zieh',von:0}}
   return{t:'zieh',von:-1}}
  if(!st.gelegt[p]){const r=beste(h,lv);if(!r.fehlt){const ids=r.gruppen.flatMap(g=>g.cards);if(ids.length<h.length)return{t:'leg',ids}}}
- else if(h.length>1)for(let m=0;m<st.auslagen.length;m++)for(const c of h){const e=anlegbar(st.auslagen[m],c);if(e.length)return{t:'an',m,c,e:e[0]}}
+ else if(darfAnlegen(st,p)&&h.length>1)for(let m=0;m<st.auslagen.length;m++)for(const c of h){const e=anlegbar(st.auslagen[m],c);if(e.length)return{t:'an',m,c,e:e[0]}}
  const sp=h.find(aussetzen),ziele=sperrbar(st,p);
  if(sp!=null&&h.length>1&&ziele.length)return{t:'sperr',c:sp,ziel:ziele.sort((a,b)=>st.level[b]-st.level[a])[0]};
  let wahl=null,gut=1e9;

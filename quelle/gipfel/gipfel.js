@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Fr
 const W=welt($('welt'));
 let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='';
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
-const KEY='gipfel-stand';
+const KEY='gipfel-stand2';
 const name=p=>p==ich?'Du':NAMEN[p];
 const img=(id,kl='',attr='')=>`<img class="k ${kl}" src="${bild(id)}" ${attr}>`;
 function meldung(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(meldung.t);meldung.t=setTimeout(()=>e.hidden=true,2600)}
@@ -18,16 +18,15 @@ function zeichne(){
  // Reihenfolge wie am Tisch: wer nach mir kommt, sitzt links
  andere.sort((a,b)=>((a-ich+4)%4)-((b-ich+4)%4));
  if(andere.join()+innerWidth+'x'+innerHeight!=gegnerAlt){gegnerAlt=andere.join()+innerWidth+'x'+innerHeight;W.zeigen(andere)}
- const zieh=meinZug()&&st.phase=='zieh';
- const top=s=>{const a=st.ablage[s];return a.length?img(a[a.length-1],zieh&&L.ziehbar(st,s)?'los':'',`data-von="${s}"`):'<span class="leer"></span>'};
- $('gegner').innerHTML=andere.map(s=>`<div class="chip${p==s?' dran':''}" style="border-color:${FARBE[s]}"><b>${NAMEN[s]}</b><small data-karte="${s}">Level ${Math.min(8,st.level[s])}${st.gelegt[s]?' ✓':''} · 🂠 ${st.hand[s].length}</small>${st.gesperrt[s]!=null?'<i>⊘ setzt aus</i>':''}${top(s)}<small>Ablage</small></div>`).join('');
+ const zieh=meinZug()&&st.phase=='zieh',anlegen=meinZug()&&L.darfAnlegen(st,ich);
+ $('gegner').innerHTML=andere.map(s=>`<div class="chip${p==s?' dran':''}" style="border-color:${FARBE[s]}"><b>${NAMEN[s]}</b><small data-karte="${s}">Level ${Math.min(8,st.level[s])}${st.gelegt[s]?' ✓':''} · 🂠 ${st.hand[s].length}</small>${st.gesperrt[s]!=null?'<i>⊘ setzt aus</i>':''}</div>`).join('');
  $('stapel').innerHTML=img(-1,zieh?'los':'','data-von="-1"')+'<small>Stapel</small>';
- $('meine').innerHTML=top(ich)+'<small>Deine Ablage</small>';
- const reihe=(m,i)=>`<div class="m${meinZug()&&st.gelegt[ich]&&wahl.size==1&&L.anlegbar(m,[...wahl][0]).length?' los':''}" data-m="${i}" style="border-color:${FARBE[m.p]}">${m.cards.map(c=>img(c)).join('')}</div>`;
+ const ob=st.mitte[st.mitte.length-1];$('meine').innerHTML=(st.mitte.length?img(ob,zieh&&L.ziehbar(st)?'los':'','data-von="0"'):'<span class="leer"></span>')+'<small>Ablage</small>';
+ const reihe=(m,i)=>`<div class="m${anlegen&&wahl.size==1&&L.anlegbar(m,[...wahl][0]).length?' los':''}" data-m="${i}" style="border-color:${FARBE[m.p]}">${m.cards.map(c=>img(c)).join('')}</div>`;
  $('auslagen').innerHTML=[...andere,ich].filter(s=>st.gelegt[s]).map(s=>`<div class="von">${s==ich?'Von dir ausgelegt':'Ausgelegt von '+NAMEN[s]}</div>`+st.auslagen.map((m,i)=>m.p==s?reihe(m,i):'').join('')).join('');
  const lv=Math.min(8,st.level[ich]);
  $('aufgabe').innerHTML=`<b>Level ${lv}:</b> ${st.gelegt[ich]?'ausgelegt ✓':L.LEVEL[lv].text}`;
- $('status').textContent=st.phase=='runde'||st.phase=='sieg'?'':p!=ich?NAMEN[p]+' ist dran …':!warten?'':st.phase=='zieh'?'Du bist dran: Karte ziehen':st.gelegt[ich]?'Anlegen oder Karte ablegen':!L.beste(st.hand[ich],lv).fehlt?'Du kannst auslegen!':'Karte antippen, dann „Ablegen“';
+ $('status').textContent=st.phase=='runde'||st.phase=='sieg'?'':p!=ich?NAMEN[p]+' ist dran …':!warten?'':st.phase=='zieh'?'Du bist dran: Karte ziehen':st.gelegt[ich]?(L.darfAnlegen(st,ich)?'Anlegen oder Karte ablegen':'Jetzt ablegen. Anlegen erst nächste Runde'):!L.beste(st.hand[ich],lv).fehlt?'Du kannst auslegen!':'Karte antippen, dann „Ablegen“';
  const h=[...st.hand[ich]].sort((a,b)=>{const k=c=>c>=95?2000+c:c>=90?1000+c:nachFarbe?L.farbe(c)*20+L.wert(c):L.wert(c)*10+L.farbe(c);return k(a)-k(b)});
  for(const c of wahl)if(!h.includes(c))wahl.delete(c);
  $('hand').innerHTML=h.map(c=>img(c,wahl.has(c)?'gew':'',`data-c="${c}"`)).join('');
@@ -48,6 +47,7 @@ document.addEventListener('click',async e=>{
  if(d.m!=null){
   if(st.phase!='spiel')return meldung('Erst eine Karte ziehen.');
   if(!st.gelegt[ich])return meldung('Anlegen geht erst, wenn dein Level liegt.');
+  if(!L.darfAnlegen(st,ich))return meldung('Anlegen erst ab deinem nächsten Zug.');
   if(wahl.size!=1)return meldung('Tippe erst eine Karte in deiner Hand an.');
   const c=[...wahl][0],m=+d.m,e=L.anlegbar(st.auslagen[m],c);
   if(!e.length)return meldung('Die Karte passt da nicht.');
@@ -111,7 +111,7 @@ $('go').onclick=()=>start([1,0,0,0].map((v,i)=>i?(i<=anzahl?2:0):1),Math.floor(M
 $('back').onclick=async()=>{if(await frage(net.aktiv?'Das Spiel zu zweit beenden?':'Zum Menü? Das Spiel bleibt gespeichert.',[['Ja',true],['Weiterspielen',false]]))menue()};
 window.pjBack=()=>{if(!$('frage').hidden){$('frage').hidden=true;return true}if(!$('lkarte').hidden){$('lkarte').hidden=true;return true}
  if(!$('lobby').hidden){$('lzurueck').click();return true}if(!$('menu').hidden){location.href='index.html';return true}$('back').click();return true};
-window.__t={get st(){return st},set tempo(v){tempo=v},stand:()=>st&&JSON.stringify([st.level,st.runde,st.hand,st.ablage,st.stapel.length,st.phase,st.dran]),
+window.__t={get st(){return st},set tempo(v){tempo=v},stand:()=>st&&JSON.stringify([st.level,st.runde,st.hand,st.mitte,st.stapel.length,st.phase,st.dran]),
  auto:()=>{if(!$('frage').hidden)return;if(!$('ende').hidden){if(st.phase!='sieg')$('eweiter').click();return}if(meinZug())tun(L.computer(st))}};
 addEventListener('resize',()=>{gegnerAlt='';if(st)zeichne();else W.zeigen([1,2,3])});
 wahlAnzahl();menue();
