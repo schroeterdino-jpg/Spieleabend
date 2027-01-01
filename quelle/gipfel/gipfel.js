@@ -34,8 +34,6 @@ function zeichne(){
  $('aufgabe').innerHTML=`<b>Level ${lv}:</b> ${st.gelegt[ich]?'ausgelegt ✓':L.LEVEL[lv].text}`+(plan?.fehlt?`<em>Dir fehl${plan.fehlt==1?'t noch 1 Karte':'en noch '+plan.fehlt+' Karten'}</em>`:'');
  $('status').textContent=st.phase=='runde'||st.phase=='sieg'?'':p!=ich?NAMEN[p]+' ist dran …':!warten?'':st.phase=='zieh'?'Du bist dran: Karte ziehen':st.gelegt[ich]?(L.darfAnlegen(st,ich)?'Anlegen oder Karte ablegen':'Jetzt ablegen. Anlegen erst nächste Runde'):!L.beste(st.hand[ich],lv).fehlt?'Du kannst auslegen!':'Karte antippen, dann „Ablegen“';
  const h=[...st.hand[ich]].sort((a,b)=>{const k=c=>c>=95?2000+c:c>=90?1000+c:nachFarbe?L.farbe(c)*20+L.wert(c):L.wert(c)*10+L.farbe(c);return k(a)-k(b)});
- // passende Karten gruppenweise nach links
- const rang=c=>{const i=passt.indexOf(c);return i<0?99:liegt?0:i};h.sort((a,b)=>rang(a)-rang(b));
  for(const c of wahl)if(!h.includes(c))wahl.delete(c);
  // Fächer wie Karten in der Hand
  const schritt=Math.min(31,(innerWidth-110)/Math.max(1,h.length-1)),dreh=Math.min(3.4,34/h.length);
