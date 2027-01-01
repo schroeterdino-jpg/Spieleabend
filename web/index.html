@@ -1,0 +1,35 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Spieleabend</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;min-height:100vh;font-family:sans-serif;color:#fff;background:linear-gradient(#0b0824,#3a1450 55%,#100305);text-align:center;padding:52px 20px 30px}
+h1{margin:0 0 24px;font-size:42px;color:#ffd34d;text-shadow:0 4px 0 #8a2500,0 0 30px #ff5a00}
+a.karte{display:block;border:4px solid #ffd34d;border-radius:26px;overflow:hidden;color:#fff;text-decoration:none;background:#1a0a10;box-shadow:0 0 30px #ff5a0088}
+a.karte img{width:100%;display:block}
+a.karte b{display:block;font-size:26px;padding:12px 0 2px;color:#ffd34d}
+a.karte span{display:block;padding:0 0 14px;opacity:.85}
+#ver{margin-top:22px;opacity:.6;font-size:13px}
+#u{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:24px}
+[hidden]{display:none!important}
+#box{background:#fff;color:#222;border-radius:24px;padding:24px;width:100%}
+#u-bar{height:14px;background:#eee;border-radius:7px;margin-top:14px;overflow:hidden}
+#u-fill{height:100%;width:0;background:#ff8a1e}
+button{font-size:19px;font-weight:bold;border:0;border-radius:30px;padding:13px 24px;margin:14px 6px 0;background:#c62d00;color:#fff}
+#u-no{background:#999}
+</style></head><body>
+<h1>Spieleabend</h1>
+<a class="karte" href="vulkan.html"><img src="vulkan.jpg" alt=""><b>Vulkan-Rauswurf</b><span>1 bis 4 Spieler · mit Computer</span></a>
+<div id="ver"></div>
+<div id="u" hidden><div id="box"><b style="font-size:23px">Neues Update!</b><div id="u-txt" style="margin-top:8px"></div><div id="u-bar" hidden><div id="u-fill"></div></div><div id="u-knoepfe"><button id="u-no">Später</button><button id="u-ja">Installieren</button></div></div></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function zeig(t,balken,knoepfe){$('u').hidden=false;$('u-txt').textContent=t;$('u-bar').hidden=!balken;$('u-knoepfe').hidden=!knoepfe}
+window.pjUpdate=function(st,x){
+ if(st==='neu')zeig('Version '+x+' ist da. Jetzt installieren?',false,true);
+ else if(st==='laedt'){zeig('Update wird geladen … '+x+' %',true,false);$('u-fill').style.width=x+'%'}
+ else if(st==='erlauben')zeig('Bitte erlaube die Installation, geh zurück und tippe nochmal auf Installieren.',false,true);
+ else if(st==='installiert')zeig('Gleich fragt Android, ob installiert werden soll.',false,true);
+ else if(st==='fehler')zeig('Das Update hat gerade nicht geklappt.',false,true)};
+$('u-no').onclick=function(){$('u').hidden=true};
+$('u-ja').onclick=function(){window.PJ&&PJ.installieren()};
+window.pjBack=function(){if(!$('u').hidden){$('u').hidden=true;return true}return false};
+try{if(window.PJ){$('ver').textContent='Version '+PJ.version();PJ.pruefen()}}catch(e){}
+</script></body></html>

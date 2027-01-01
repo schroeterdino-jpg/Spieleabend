@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.schroeter.spieleabend'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.schroeter.spieleabend'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName '1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    signingConfigs {
+        spieleabend {
+            storeFile file('spieleabend.jks')
+            storePassword 'spieleabend'
+            keyAlias 'spieleabend'
+            keyPassword 'spieleabend'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.spieleabend
+        }
+    }
+
+    packaging {
+        resources { excludes += ['META-INF/*.kotlin_module'] }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+
