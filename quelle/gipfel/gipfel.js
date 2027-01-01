@@ -4,7 +4,7 @@ import {bild} from './karten.js';
 import {online} from '../online.js';
 const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Frosch','🐵 Affe'],FARBE=['#e8231f','#1877f2','#22b53a','#d99a00'];
 const W=welt($('welt'));
-let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set(),hilfe=true;
+let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='',neu=new Set(),hilfe=true,oben=new Set();
 try{hilfe=localStorage.getItem('gipfel-hilfe')!='aus'}catch(e){}
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
 const KEY='gipfel-stand3';
@@ -39,7 +39,11 @@ function zeichne(){
  for(const c of wahl)if(!h.includes(c))wahl.delete(c);
  // Fächer wie Karten in der Hand
  const schritt=Math.min(31,(innerWidth-110)/Math.max(1,h.length-1)),dreh=Math.min(3.4,34/h.length);
- $('hand').innerHTML=h.map((c,i)=>{const t=i-(h.length-1)/2,g=wahl.has(c);return `<img class="k${g?' gew':''}${passt.includes(c)?' passt':''}" src="${bild(c,i<h.length-1?1:2)}" data-c="${c}" style="left:${innerWidth/2-39+t*schritt}px;top:${26+t*t*1.7-(g?22:passt.includes(c)?8:0)}px;transform:rotate(${t*dreh}deg)">`}).join('');
+// Was jetzt ausgelegt oder angelegt werden kann, rutscht von selbst nach oben
+ const dran=meinZug()&&st.phase=='spiel',fertig=dran&&!liegt?L.beste(meine,stufe):null;
+ const hoch=new Set(!dran?[]:liegt?(L.darfAnlegen(st,ich)&&meine.length>1?meine.filter(c=>st.auslagen.some(m=>L.anlegbar(m,c).length)):[]):fertig.fehlt?[]:fertig.gruppen.flatMap(g=>g.cards));
+ const frisch=new Set([...hoch].filter(c=>!oben.has(c)));oben=hoch;
+ $('hand').innerHTML=h.map((c,i)=>{const t=i-(h.length-1)/2,g=wahl.has(c);return `<img class="k${g?' gew':''}${passt.includes(c)||hoch.has(c)?' passt':''}${frisch.has(c)?' rutscht':''}" src="${bild(c,i<h.length-1?1:2)}" data-c="${c}" style="left:${innerWidth/2-39+t*schritt}px;top:${26+t*t*1.7-(hoch.has(c)?48+(g?14:0):g?22:passt.includes(c)?8:0)}px;transform:rotate(${t*dreh}deg)">`}).join('');
  const spiel=meinZug()&&st.phase=='spiel',eins=wahl.size==1?[...wahl][0]:null;
  const moeglich=spiel&&!st.gelegt[ich]&&(wahl.size>1?!!L.auslage([...wahl],lv):!L.beste(st.hand[ich],lv).fehlt);
  $('leg').hidden=!moeglich;
