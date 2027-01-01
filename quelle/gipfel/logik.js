@@ -39,8 +39,8 @@ export function anlegbar(m,id){ // mögliche Enden: ['o'] / ['u'] / ['x'] bei Zw
 // ---- Spielablauf ----
 function zufall(st){st.z=(Math.imul(st.z,1664525)+1013904223)>>>0;return st.z/4294967296}
 function mischen(st,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(zufall(st)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export function neuesSpiel(sitze,seed){ // sitze: Liste der Plätze, die mitspielen (0-3)
- const st={z:seed>>>0,zug:0,sitze,level:[1,1,1,1],geber:sitze.length-1,runde:0,sieger:null,meldung:[]};
+export function neuesSpiel(sitze,seed,stufe=2){ // stufe: 0 leicht, 1 mittel, 2 schwer // sitze: Liste der Plätze, die mitspielen (0-3)
+ const st={z:seed>>>0,stufe,zug:0,sitze,level:[1,1,1,1],geber:sitze.length-1,runde:0,sieger:null,meldung:[]};
  st.z=(st.z^0x9e3779b9)>>>0;for(let i=0;i<5;i++)zufall(st);neueRunde(st);return st}
 export function neueRunde(st){
  st.runde++;st.geber=(st.geber+1)%st.sitze.length;
@@ -95,17 +95,24 @@ function sortFolge(x,cards){const platz=Array(x.hi-x.lo+1).fill(null),j=[];for(c
 // ---- Computergegner (ohne Zufall) ----
 function naehe(h,lv){return beste(h,lv).fehlt}
 const partner=(c,h)=>h.filter(d=>d!=c&&d<90&&(Math.abs(wert(d)-wert(c))<=1||farbe(d)==farbe(c))).length+2*h.filter(d=>d!=c&&d<90&&wert(d)==wert(c)).length;
+// Fehler der leichteren Stufen: ausgerechnet aus dem Spielstand, damit alle Handys dasselbe sehen
+function glueck(st,k){let x=(st.z^Math.imul(st.zug+1,2654435761)^Math.imul(k+7,40503))>>>0;x=Math.imul(x^(x>>>15),2246822519)>>>0;x=Math.imul(x^(x>>>13),3266489917)>>>0;return((x^(x>>>16))>>>0)/4294967296}
+const FEHLER=[.55,.22,0];
+function naechster(st){for(let i=1;i<st.sitze.length;i++){const s=st.sitze[(st.dran+i)%st.sitze.length];if(st.gesperrt[s]==null)return s}return null}
 export function computer(st){
- const p=amZug(st),h=st.hand[p],lv=st.level[p];
+ const p=amZug(st),h=st.hand[p],lv=st.level[p],patzt=k=>glueck(st,k)<FEHLER[st.stufe??2];
  if(st.phase=='zieh'){const jetzt=st.gelegt[p]?0:naehe(h,lv);
-  if(ziehbar(st)){const c=st.mitte[st.mitte.length-1];
+  if(ziehbar(st)&&!patzt(1)){const c=st.mitte[st.mitte.length-1];
    if(joker(c)||(st.gelegt[p]?st.auslagen.some(m=>anlegbar(m,c).length):naehe([...h,c],lv)<jetzt))return{t:'zieh',von:0}}
   return{t:'zieh',von:-1}}
  if(!st.gelegt[p]){const r=beste(h,lv);if(!r.fehlt){const ids=r.gruppen.flatMap(g=>g.cards);if(ids.length<h.length)return{t:'leg',ids}}}
- else if(darfAnlegen(st,p)&&h.length>1)for(let m=0;m<st.auslagen.length;m++)for(const c of h){const e=anlegbar(st.auslagen[m],c);if(e.length)return{t:'an',m,c,e:e[0]}}
+ else if(darfAnlegen(st,p)&&h.length>1&&!patzt(2))for(let m=0;m<st.auslagen.length;m++)for(const c of h){const e=anlegbar(st.auslagen[m],c);if(e.length)return{t:'an',m,c,e:e[0]}}
  const sp=h.find(aussetzen),ziele=sperrbar(st,p);
  if(sp!=null&&h.length>1&&ziele.length)return{t:'sperr',c:sp,ziel:ziele.sort((a,b)=>st.level[b]-st.level[a])[0]};
  let wahl=null,gut=1e9;
+ if(patzt(3)){const frei=h.filter(c=>!joker(c));if(frei.length)return{t:'ab',c:frei[Math.floor(glueck(st,4)*frei.length)]}}
+ // Schwer: nichts hinwerfen, was der Nächste sofort anlegen kann
+ const n=naechster(st),hilft=c=>(st.stufe??2)==2&&n!=null&&st.gelegt[n]&&!aussetzen(c)&&st.auslagen.some(m=>anlegbar(m,c).length);
  for(const c of h){if(joker(c)&&h.some(d=>!joker(d)))continue;const rest=h.filter(d=>d!=c);
-  const s=st.gelegt[p]?-wert(c):naehe(rest,lv)*100+partner(c,h);if(s<gut){gut=s;wahl=c}}
+  const s=(st.gelegt[p]?-wert(c):naehe(rest,lv)*100+partner(c,h))+(hilft(c)?10000:0);if(s<gut){gut=s;wahl=c}}
  return{t:'ab',c:wahl??h[0]}}
