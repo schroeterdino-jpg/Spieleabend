@@ -80,6 +80,8 @@ export function tu(st,a){
   for(const x of g){const cards=[...x.cards];if(x.typ=='F')sortFolge(x,cards);st.auslagen.push({p,typ:x.typ,v:x.v,c:x.c,lo:x.lo,hi:x.hi,cards:x.typ=='F'?cards.sortiert:cards})}
   a.ids.forEach(c=>weg(h,c));st.gelegt[p]=true;st.gelegtIm[p]=st.zug;st.meldung.push({t:'leg',p,lv:st.level[p]});
   if(st.level[p]==8){st.sieger=p;st.level[p]=9;st.ende={fertig:p,vor:[...st.level]};st.phase='sieg'}
+  // Haben alle ausgelegt, ist die Runde sofort vorbei: jeder rückt 1 Level vor
+  else if(st.sitze.every(s=>st.gelegt[s]))rundenende(st,null);
   return true}
  if(a.t=='an'){const m=st.auslagen[a.m];if(!darfAnlegen(st,p)||!m||h.length<2||!h.includes(a.c)||!anlegbar(m,a.c).includes(a.e))return false;
   weg(h,a.c);if(a.e=='u'){m.lo--;m.cards.unshift(a.c)}else{if(a.e=='o')m.hi++;m.cards.push(a.c)}return true}

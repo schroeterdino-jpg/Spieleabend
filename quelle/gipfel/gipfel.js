@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id),NAMEN=['🦊 Fuchs','🐭 Maus','🐸 Fr
 const W=welt($('welt'));
 let st=null,types=[1,2,2,0],ich=0,lauf=0,warten=null,wahl=new Set(),nachFarbe=false,protokoll=[],seed=0,tempo=1,gegnerAlt='';
 const pause=ms=>new Promise(r=>setTimeout(r,ms*tempo));
-const KEY='gipfel-stand2';
+const KEY='gipfel-stand3';
 const name=p=>p==ich?'Du':NAMEN[p];
 const img=(id,kl='',attr='')=>`<img class="k ${kl}" src="${bild(id)}" ${attr}>`;
 function meldung(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(meldung.t);meldung.t=setTimeout(()=>e.hidden=true,2600)}
@@ -29,7 +29,9 @@ function zeichne(){
  $('status').textContent=st.phase=='runde'||st.phase=='sieg'?'':p!=ich?NAMEN[p]+' ist dran …':!warten?'':st.phase=='zieh'?'Du bist dran: Karte ziehen':st.gelegt[ich]?(L.darfAnlegen(st,ich)?'Anlegen oder Karte ablegen':'Jetzt ablegen. Anlegen erst nächste Runde'):!L.beste(st.hand[ich],lv).fehlt?'Du kannst auslegen!':'Karte antippen, dann „Ablegen“';
  const h=[...st.hand[ich]].sort((a,b)=>{const k=c=>c>=95?2000+c:c>=90?1000+c:nachFarbe?L.farbe(c)*20+L.wert(c):L.wert(c)*10+L.farbe(c);return k(a)-k(b)});
  for(const c of wahl)if(!h.includes(c))wahl.delete(c);
- $('hand').innerHTML=h.map(c=>img(c,wahl.has(c)?'gew':'',`data-c="${c}"`)).join('');
+ // Fächer wie Karten in der Hand
+ const schritt=Math.min(31,(innerWidth-110)/Math.max(1,h.length-1)),dreh=Math.min(3.4,34/h.length);
+ $('hand').innerHTML=h.map((c,i)=>{const t=i-(h.length-1)/2,g=wahl.has(c);return `<img class="k${g?' gew':''}" src="${bild(c,i<h.length-1?1:2)}" data-c="${c}" style="left:${innerWidth/2-39+t*schritt}px;top:${26+t*t*1.7-(g?22:0)}px;transform:rotate(${t*dreh}deg)">`}).join('');
  const spiel=meinZug()&&st.phase=='spiel',eins=wahl.size==1?[...wahl][0]:null;
  const moeglich=spiel&&!st.gelegt[ich]&&(wahl.size>1?!!L.auslage([...wahl],lv):!L.beste(st.hand[ich],lv).fehlt);
  $('leg').hidden=!moeglich;
@@ -74,7 +76,7 @@ function zeigeMeldungen(){for(const m of st.meldung.splice(0)){
  if(m.t=='sperr')meldung(`${name(m.p)} → ${m.ziel==ich?'dich':NAMEN[m.ziel]}: Aussetzen!`);
  if(m.t=='misch')meldung('Ablagen werden neu gemischt.')}}
 function rundenEnde(){return new Promise(res=>{const e=st.ende,sieg=st.phase=='sieg';
- $('etitel').textContent=sieg?(st.sieger==ich?'Du hast gewonnen! 🏔':NAMEN[st.sieger]+' gewinnt!'):'Runde '+st.runde+' vorbei';
+ $('etitel').textContent=sieg?(st.sieger==ich?'Du hast gewonnen! 🏔':NAMEN[st.sieger]+' gewinnt!'):e.fertig==null?'Alle haben ausgelegt!':'Runde '+st.runde+' vorbei';
  $('ezeilen').innerHTML=st.sitze.map(s=>`<div style="border-color:${FARBE[s]}"><b>${name(s)}</b><span>${st.level[s]>8?'Gipfel! 🏔':'Level '+st.level[s]}${st.level[s]>e.vor[s]?' ▲':''}</span></div>`).join('');
  $('eweiter').textContent=sieg?'Zum Menü':'▶ Nächste Runde';$('ende').hidden=false;$('eweiter').onclick=()=>{$('ende').hidden=true;res()}})}
 const sichern=()=>{if(!net.aktiv)try{localStorage.setItem(KEY,JSON.stringify({types,seed,protokoll}))}catch(e){}};
