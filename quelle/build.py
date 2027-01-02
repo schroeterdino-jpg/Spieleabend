@@ -6,3 +6,6 @@ open('../web/vulkan.html','w').write(open('page.html').read().replace('/*JS*/',j
 
 g=subprocess.check_output(['npx','esbuild','gipfel/gipfel.js','--bundle','--format=iife','--minify','--target=chrome100']).decode().replace('</script','<\\/script')
 open('../web/gipfel.html','w').write(open('gipfel/page.html').read().replace('/*JS*/',g))
+
+b=subprocess.check_output(['npx','esbuild','blitz/blitz.js','--bundle','--format=iife','--minify','--target=chrome100']).decode().replace('</script','<\\/script')
+open('../web/blitz.html','w').write(open('blitz/page.html').read().replace('/*JS*/',b))
